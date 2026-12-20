@@ -1,0 +1,31 @@
+\documentclass{article}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+
+\section{Introduction}
+We examine the explicit forward-time central-space scheme for the one-dimensional heat equation on a uniform periodic grid with constant diffusivity.
+Let $r$ be the dimensionless mesh ratio $\alpha \Delta t / \Delta x^2$.
+It is shown that discrete $L^2$ stability holds whenever $0 < r \le 1/2$, while exceeding this threshold triggers rapid amplification of alternating oscillations.
+Discretizing the operator, the scheme exhibits a sharp transition at $r = 1/2$.
+As illustrated in Figure 1, the amplification factor crosses $-1$ at the Nyquist wavenumber.
+These results highlight the importance of choosing a small time step.
+
+\begin{theorem}
+On a uniform periodic grid with constant diffusivity $\alpha > 0$, if $0 < r \le 1/2$, the discrete $L^2$ norm is non-increasing.
+\end{theorem}
+
+\begin{figure}
+\caption[Amplification factor]{Amplification factor $G(k)$ for the explicit scheme on a uniform periodic grid at $r = 0.49$ and $r = 0.52$, showing the crossing below $-1$ at the Nyquist mode.}
+\label{fig:amp}
+\end{figure}
+
+\section{Numerical illustration}
+We test grids of size $N \in \{32, 64, 128\}$ over $200$ steps and confirm monotonic decay at $r = 0.49$ and blow-up at $r = 0.52$.
+The scheme is referenced via Figure~\ref{fig:amp}.
+
+\appendix
+\section{Auxiliary estimate}
+In this appendix, define $r$ as the discrete residual norm at step $n$.
+We bound the residual directly from the update rule.
+
+\end{document}

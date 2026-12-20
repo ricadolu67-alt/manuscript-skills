@@ -9,15 +9,30 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 
-SKILLS = ('science-ledger', 'paper-author', 'paper-editor')
-IGNORED = {'.git', '__pycache__', '.venv'}
+SKILLS = ('science-ledger', 'paper-author', 'paper-figure', 'paper-editor')
+IGNORED = {'.git', '__pycache__', '.venv', '.pytest_cache'}
+IGNORED_LOCAL_FILES = {'EXEMPLARS.local.md'}
+IGNORED_LOCAL_DIRS = (
+    ('skills', 'paper-author', 'exemplars', 'local'),
+)
 MANIFEST = 'MANIFEST.sha256'
+
+
+def _is_ignored(rel_parts):
+    if any(part in IGNORED for part in rel_parts):
+        return True
+    if rel_parts and rel_parts[-1] in IGNORED_LOCAL_FILES:
+        return True
+    for prefix in IGNORED_LOCAL_DIRS:
+        if len(rel_parts) >= len(prefix) and tuple(rel_parts[:len(prefix)]) == prefix:
+            return True
+    return False
 
 
 def project_files(root):
     return sorted(
         (p for p in root.rglob('*')
-         if p.is_file() and not any(part in IGNORED for part in p.relative_to(root).parts)
+         if p.is_file() and not _is_ignored(p.relative_to(root).parts)
          and p.suffix not in {'.pyc', '.pyo'}),
         key=lambda p: p.relative_to(root).as_posix(),
     )
@@ -83,7 +98,7 @@ def validate(root, verify_manifest=True):
         errors.append('missing explicit LF checkout rule')
     entries = list((root / 'skills').iterdir()) if (root / 'skills').is_dir() else []
     if {p.name for p in entries} != set(SKILLS) or any(not p.is_dir() for p in entries):
-        errors.append('skills/ must contain exactly the three skill directories')
+        errors.append('skills/ must contain exactly the four skill directories')
     for skill in SKILLS:
         license_path = root / 'skills' / skill / 'LICENSE'
         if not license_path.is_file():
@@ -112,10 +127,20 @@ def validate(root, verify_manifest=True):
             continue
         if '\x00' in text or '\r' in text or text.startswith('\ufeff'):
             errors.append(f'nonportable text encoding or line endings: {rel}')
+        if p.suffix == '.py':
+            try:
+                compile(text, rel, 'exec')
+            except SyntaxError as exc:
+                errors.append(f'python syntax error in {rel}: {exc.msg}')
         if p.suffix == '.md':
             if re.search(r'\b[A-Za-z]:[/\\]|/(?:Users|home)/[^/\s]+/', text):
                 errors.append(f'personal absolute path: {rel}')
-            if re.search(r'barrier_omd|−107π/560|thixotropic lubrication|EVAL_R[0-9]|LEASE_ACTIVE|Our drafts \(range\)|exemplars/fluids/|claim_evidence_matrix\.csv', text):
+            if re.search(
+                r'barrier_omd|−107π/560|thixotropic lubrication|EVAL_R[0-9]|LEASE_ACTIVE|'
+                r'Our drafts \(range\)|exemplars/fluids/|claim_evidence_matrix\.csv|'
+                r'nature-polishing|nature-figure|lognormal media|Darcy papers|JNNFM manuscript|1105 survey',
+                text,
+            ):
                 errors.append(f'private example or internal coordination marker: {rel}')
             if re.search(r'(?im)^\s*(?:generated_by|approved_by|checked_by|detected_by|co-authored-by|author)\s*:', text):
                 errors.append(f'automatic attribution or approval field: {rel}')
@@ -125,12 +150,19 @@ def validate(root, verify_manifest=True):
                 err = local_link_error(root, p, target)
                 if err:
                     errors.append(f'{rel}: {err}')
-    shared = ('defensive_vs_native.md', 'native_criteria.md', 'ledger_fields.md')
-    for name in shared:
-        a = root / 'skills/paper-author/references' / name
-        b = root / 'skills/paper-editor/references' / name
-        if a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes():
-            errors.append(f'shared reference differs: {name}')
+    shared_pairs = (
+        ('references/defensive_vs_native.md', 'shared reference differs: defensive_vs_native.md'),
+        ('references/native_criteria.md', 'shared reference differs: native_criteria.md'),
+        ('references/ledger_fields.md', 'shared reference differs: ledger_fields.md'),
+        ('scripts/prose_diag.py', 'shared script differs: prose_diag.py'),
+    )
+    for rel_sub, msg in shared_pairs:
+        a = root / 'skills/paper-author' / rel_sub
+        b = root / 'skills/paper-editor' / rel_sub
+        if a.is_file() != b.is_file():
+            errors.append(msg)
+        elif a.is_file() and b.is_file() and a.read_bytes() != b.read_bytes():
+            errors.append(msg)
     checks = root / 'skills/science-ledger/templates/checks.csv'
     if checks.exists():
         rows = list(csv.reader(io.StringIO(checks.read_text(encoding='utf-8'))))
@@ -165,7 +197,7 @@ def main():
         (args.root / MANIFEST).write_text(manifest_text(args.root), encoding='utf-8', newline='\n')
         print('Manifest refreshed.')
     else:
-        print('PASS: project structure, references, text hygiene and manifest.')
+        print('PASS: project structure, references, scripts, text hygiene and manifest.')
         print('Scope: static checks only; model behavior and scientific correctness are not evaluated.')
     return 0
 

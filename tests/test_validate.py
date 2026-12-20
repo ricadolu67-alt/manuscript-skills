@@ -78,6 +78,19 @@ class DistributionChecks(unittest.TestCase):
         self.write('.gitattributes', '* text=auto\n')
         self.assertTrue(any('LF checkout rule' in e for e in validator.validate(self.root)))
 
+    def test_shared_prose_diag_drift_rejected(self):
+        self.write('skills/paper-author/scripts/prose_diag.py', 'x = 1\n')
+        self.write('skills/paper-editor/scripts/prose_diag.py', 'x = 2\n')
+        self.assertTrue(any('shared script differs: prose_diag.py' in e for e in validator.validate(self.root)))
+
+    def test_private_exemplars_ignored_by_validator_and_manifest(self):
+        self.write('skills/paper-author/exemplars/local/private_paper.pdf', 'private pdf content\n')
+        self.write('skills/paper-author/exemplars/EXEMPLARS.local.md', '# Private register card\n')
+        self.assertEqual(validator.validate(self.root), [])
+        m = validator.manifest_text(self.root)
+        self.assertNotIn('private_paper.pdf', m)
+        self.assertNotIn('EXEMPLARS.local.md', m)
+
 
 if __name__ == '__main__':
     unittest.main()

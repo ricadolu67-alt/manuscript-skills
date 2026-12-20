@@ -1,13 +1,13 @@
-# 科学账本格式 v0.1｜三个 Skill 之间的唯一接口
+# 科学账本格式 v0.2｜各模块之间的唯一科学接口
 
-`science-ledger` 写账本，`paper-author` 读对外层写正文，`paper-editor`（含复核）读正文与账本。账本分两份文件，**文件边界即角色边界**：
+`science-ledger` 写账本，`paper-author` 与 `paper-figure` 读对外层产出正文与图件，`paper-editor`（含复核）读正文与账本。完整账本分两份文件；局部更新复用已有文件，只改受影响内容。输入权限如下：
 
 | 文件 | 谁写 | 谁读 | 内容 |
 |---|---|---|---|
-| `LEDGER_PUBLIC.md` | 科学家 | 作者、编辑、复核 | 论文可以说什么、必须带什么条件、不能说什么 |
-| `LEDGER_INTERNAL.md`（+ `checks.csv`） | 科学家 | 科学家、复核 | 读过什么、查过什么、疑点、核验状态、改窄记录、评审遗留项 |
+| `LEDGER_PUBLIC.md` | 科学家 | 作者、制图、编辑、复核 | 论文可以说什么、必须带什么条件、不能说什么 |
+| `LEDGER_INTERNAL.md`（+ `checks.csv`） | 科学家 | 科学核验；`paper-editor` 仅按 `CHECK` 权限读 I7 摘录 | 读过什么、查过什么、疑点、核验状态、改窄记录、评审遗留项 |
 
-作者**不读**内部层。内部的几十项疑虑因此在结构上进不了正文；需要读者知道的，只能以“改变真假的条件”或“开放问题”的形式出现在对外层。
+作者**不读**内部层。内部日志不进入正文；但已发现且影响主张的关键缺口必须反映到公开条件、断言强度或可消费范围，不能因隔离而隐去。
 
 ## 一、LEDGER_PUBLIC.md
 
@@ -36,33 +36,33 @@
 | `role` | `DECISIVE`（支撑核心贡献）/ `SUPPORTING` / `EXTENSION` / `CLASSICAL`（已有结果，引用不认领） |
 | `statement` | **最强成立版本**：量词、参数域、比较对象、结论阶都写清 |
 | `basis` | `THEOREM / CONDITIONAL_DERIVATION / ASYMPTOTIC / NUMERICAL / MEASUREMENT / ASSOCIATION / HYPOTHESIS / CONJECTURE` |
-| `assertion` | 正文可用的断言强度：`ESTABLISHED`（prove/show/establish）· `CONDITIONAL`（在明示且未证的前提下）· `NUMERICAL`（在所测范围内）· `CONJECTURED`（猜想/候选）|
+| `assertion` | 正文可用的断言强度：`ESTABLISHED`（prove/show/establish）· `CONDITIONAL`（在明示且未证的前提下）· `NUMERICAL`（在所测范围内）· `CONJECTURED`（猜想/候选） |
 | `truth_conditions` | 去掉就会使 statement 变假的条件；或引用 `S#`。作者把它们完整放进定理/命题陈述（或模型一节），正文只作自然指代，不逐条搬进摘要和引言 |
-| `reader_condition` | 每条主张通常**一条**、至多两条：不写它，普通同行就会误读结论的条件。若写两条，第二条后用括号写一句理由，说明少了它读者会怎样误读。量词属于结论本身（写进 `statement`），不占这里的名额（例如 "against a fixed interior comparator"、"in a complete liquid film"）。没有就写 `none`。这是摘要和引言唯一允许携带的条件；其余 `truth_conditions` 只进定理。只有确无必要读者条件时才写 `none`。超过两条时可合并表达或拆分主张；不得为数量目标删除决定真假的条件 |
+| `reader_condition` | 摘要或引言省略后会使同行误解结论的必要条件；确无必要时写 `none`。保留实际需要的数量，可合并共同设定或有依据地拆分主张，不能因条数或篇幅上限删除条件。量词属于 `statement`；此字段不替代完整 `truth_conditions` |
 | `evidence` | 可定位：定理号/附录/图/表/源文件§ |
 | `prior_work` | 最接近先例 + 精确差异（一行） |
 | `do_not_say` | 离它最近、但为假的更强说法（一行）。给作者一道明确的栅栏，而不是一团免责 |
 | `rescope_note` | 可选：若是改窄后的版本，说明去掉了什么、为何不能回到原版（一行） |
-| `plain_reading` | `DECISIVE` 必填：用同行读者的话一句说清它意味着什么，不带量词细节（细节在 `statement`）。例：“即使数据完全无噪声，这种估计器的误差也不会比 n^{-1/2} 下降得更快。” |
-| `mechanism` | `DECISIVE` 必填：一句话说清它**为什么**成立——证明里那个让人恍然的关键点，不是引理编号。 |
-| `surprise` | 可选：这条结论哪里违反直觉、或推翻了什么常见预期（一句）。 |
-| `story_role` | 每条主张都填：`setup`（叙事起点：被打破的零结果、对称或经典基线，**或最简单设定里的具体意外例子**）/ `payoff` / `aside`。CLASSICAL 主张若是论文要打破的基线，标 `setup`。最一般的结论常是 `payoff`，但叙事从 `setup` 开始，摘要也一样。 |
+| `plain_reading` | `DECISIVE` 必填：用同行读者的话一句说清它意味着什么，不带量词细节（细节在 `statement`） |
+| `mechanism` | `DECISIVE` 必填：一句话说清它**为什么**成立——证明或模型里那个让人恍然的关键点，不是引理编号 |
+| `surprise` | 可选：这条结论哪里违反直觉、或推翻了什么常见预期（一句） |
+| `story_role` | `setup` / `payoff` / `aside`，帮助作者组织叙事；不规定摘要必须从某种角色开始，也不替代科学重要性判断 |
 
-**语言（v0.5）：** 对外层中作者会读的字段——`core_contribution`、`reader_change`、`S#`、`statement`、`truth_conditions`、`plain_reading`、`mechanism`、`surprise`、`prior_work`、`do_not_say`、P4、P6——用**英文**书写，语气是向同行讲述，不是审计记录；内部层与给用户的说明可用中文。
+**语言：** 对外层中作者会读的字段——`core_contribution`、`reader_change`、`S#`、`statement`、`truth_conditions`、`plain_reading`、`mechanism`、`surprise`、`prior_work`、`do_not_say`、P4、P6——默认随目标稿件语言书写，语气是向同行讲述，不是审计记录；内部层与给用户的说明可用中文。
 
 `plain_reading` 与 `mechanism` 是给作者讲故事的原料，不是新的科学断言：它们不得比 `statement` 更强，读起来更直白不等于范围更宽。
 
-**`assertion` 的判定**：只由证据类型和“是否已知有错”决定，**不由独立核验是否完成决定**。一个写出了完整证明、未发现错误的定理是 `ESTABLISHED`；它是否经过独立复核，影响的是内部层的投稿就绪度（gate），不是正文措辞。已发现错误 → 不得 `ESTABLISHED`；证据只是数值 → `NUMERICAL`；推导依赖未证不等式 → `CONDITIONAL`。
+**`assertion` 的判定**见 [proof_and_claim_status.md](proof_and_claim_status.md)：有充分依据的结论不因尚缺额外独立复核而自动降级；但“文件中写有证明、尚无人反驳”本身不证明正确性或必要前提。未读证明及实质未决项须如实记录，不能据此升级为 `ESTABLISHED`。证据仅为数值时用 `NUMERICAL`；依赖明示未证条件时用 `CONDITIONAL`。
 
 ### P4 推论与比较（防写弱）
 
-由已有主张直接推出、值得写进论文、且为真的读法（只写结论本身；“与先例的比较尚不完整”“不主张优先权”这类核查缺口记在内部层 I6，不进 P4），例如：上下界在某参数区间匹配 ⇒ Θ；相对先例的改进或分离；一般情形已证却只写了特例。每条：`id (I1…)`、`statement`、`from`（由哪些 C 推出）、`regime`、`why_it_matters`（一行）。
+由已有主张直接推出、值得写进论文且有证据支持的读法。比较阅读日志记入内部层 I6；若缺失先例影响改进或优先权主张，该主张须收窄或暂不纳入 P4，不能只把缺口转移到内部。例如：上下界在某参数区间匹配 ⇒ Θ；相对先例的改进或分离；一般情形已证却只写了特例。每条：`id (I1…)`、`statement`、`from`（由哪些 C 推出）、`regime`、`why_it_matters`（一行）。
 
 ### P5 主张关系（只写影响叙事顺序的）
 
 `C_a REQUIRES C_b`（必须先讲 b）；`C_a CONTRASTS prior` 等。完整依赖图在内部层。
 
-只写依赖与对照，不写重要性排序。像“C5 不能替代 C1+C2 的一般结论”这种句子，作者会把它读成“先讲一般结论”。范围限制写在该主张的 `do_not_say` 里，叙事起点由 `story_role` 决定。
+只写依赖与对照，不写重要性排序。范围限制写在该主张的 `do_not_say` 里，叙事组织参考 `story_role`。
 
 ### P6 开放问题
 
@@ -75,10 +75,12 @@
 ### 对外层的硬约束
 
 1. 正文不得出现对外层没有的科学断言。
-2. 每条 `DECISIVE` 主张与每条 P4 推论，都应以其 `assertion` 强度出现在正文（作者可决定顺序与详略，不可悄悄降级）。
+2. 整篇稿应覆盖保留的 `DECISIVE` 主张及 P4 推论；局部任务只处理相关部分。不能悄悄弱化或漏掉支撑当前贡献的结果。
 3. `truth_conditions` 不得被编辑从定理/命题中删除；可合并措辞、可改为引用共享设定。摘要和引言里只保证 `reader_condition` 在场。
-4. 对外层不得包含：检查日志、核验状态枚举、文件名、内部疑虑、免责模板。
-5. 同一限定只在一处定义：出现在两条以上主张里的条件，提到 P2 成为 `S#`，各主张的 `truth_conditions` 只引用 ID；`do_not_say` 不复述已在 `S#` 中的条件。写完对外层后自查一次重复。
+4. 对外层不写内部检查日志、核验状态枚举或免责模板；允许可定位证据引用。影响主张真假的已知缺口须在主张条件、强度或范围中体现。
+5. 重复条件可在 P2 定义为 `S#` 并引用；各主张必须仍能明确识别其适用条件。不要为机械去重牺牲可读性或完整性。
+
+结构与边界一致性可使用 `python -I scripts/ledger_check.py LEDGER_PUBLIC.md [--checks checks.csv]` 自动初检。
 
 ## 二、LEDGER_INTERNAL.md
 
@@ -90,11 +92,11 @@
 | I4 依赖图 | 按 `references/claim_dependency_map.md` |
 | I5 改窄与升级日志 | 每条失败或被质疑的主张：原表述 → 失败点 → 尝试过的成立范围 → 结局 `KEEP / RESCOPED / WEAKENED / WITHDRAWN` + 理由；以及防写弱扫描发现的 P4 推论来源 |
 | I6 疑点 | 尚未裁决的内部疑虑；每条注明会不会改变某个 C 的真假（会 → 必须进 I3 成为检查项） |
-| I7 评审遗留项 | 每条外部评审意见：来源、原文要点、处置 `ADOPTED / DECLINED(理由) / OPEN`、对账本的影响。新一轮修订前必须逐条过一遍 |
+| I7 评审遗留项 | 每条外部评审意见：来源、原文要点、处置 `ADOPTED / DECLINED(理由) / OPEN`、对账本的影响。局部任务检查相关未决项；整篇修订检查全部适用项 |
 | I8 就绪度 | 科学轨 `gate_status`（`references/review_status_rules.md`）及最小解除条件 |
 
 ## 三、版本与交接
 
-- 账本更新时提升 `ledger_version`，保留主张 ID；删除的主张在 I5 留痕。
+- 实质账本更新提升 `ledger_version` 并保留主张 ID；改窄或删除的主张在 I5 留痕。纯排版修订不强制新增科学版本。
 - 作者交付正文时注明所依据的 `ledger_version`。
-- 复核做双向检查：正文是否超出对外层（越界），以及 `DECISIVE` 主张与 P4 推论是否被写弱或漏写（不足）；同时检查 I7 中 `OPEN` 项是否仍未处理。
+- 复核做双向检查：正文是否超出对外层（越界），以及 `DECISIVE` 主张与 P4 推论是否被写弱或漏写（不足）；同时检查 I7 中适用 `OPEN` 项是否仍未处理。

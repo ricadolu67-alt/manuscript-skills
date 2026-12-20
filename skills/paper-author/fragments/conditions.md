@@ -6,7 +6,7 @@ Readers should know the limits of a result when they need them, without being in
 |---|---|
 | Shared setting (`S#`: model, oracle, global assumptions, notation) | Once, in the setting or model section; later referred to by name |
 | Accounting convention (`S#`, `accounting: yes`) | One natural sentence where it first matters. Not a formal definition, and not a tag repeated after every result |
-| A claim's `reader_condition` (usually one, at most two) | The only conditions the abstract and introduction carry for that claim, written into the sentence once. If it is `none`, the claim is stated plainly |
+| A claim's `reader_condition` | Retain its meaning where the abstract or introduction states the claim; combine concisely without a rigid count limit. If it is `none`, state the claim plainly unless a material restriction is missing from the ledger |
 | A claim's `truth_conditions` | Inside the theorem or proposition. In prose, a short natural reference ("for a fixed domain", "in the natural step-size regime") |
 | A parameter range that is part of the result ("when n ≥ d log d") | Part of the result itself, next to it |
 | Error, truncation or convergence affecting a specific number | Next to that number, or in the caption |
@@ -14,8 +14,8 @@ Readers should know the limits of a result when they need them, without being in
 
 ## The repeat test
 
-Before writing a condition a second time, ask whether it adds a new scope, a new level of evidence, or a new interpretation. If it does, keep it, compressed. If it does not, delete it. A condition usually needs to appear twice at most: once in the theorem, and once where the reader first meets the idea.
+Before writing a condition a second time, ask whether it adds a new scope, a new level of evidence, or a new interpretation. If it does, keep it, compressed. If it does not, delete it. An abstract, caption or passage read independently may need its own concise scope statement; repetition count is not a correctness gate.
 
-## Never in the text
+## Keep internal process out of the prose
 
-Verification status, workflow, file names, and the literal `do_not_say` sentences.
+Do not paste approval status, internal check logs or literal `do_not_say` sentences into scientific prose. Necessary methods, reproducibility details and authorized data/code references belong where they serve the paper. A known scientific gap must narrow or suspend the affected claim rather than disappearing with its internal log.

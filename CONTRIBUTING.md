@@ -1,25 +1,24 @@
 # 贡献指南
 
-欢迎通过 issue 反馈可复现问题，或通过 pull request 提交改进。请说明使用的宿主工具、相关 skill、预期行为与实际行为，并提供最小化、已脱敏的材料。不要提交凭据、访问令牌、私人稿件、审稿原文或未获分发许可的论文全文。
+欢迎通过 issue 反馈可复现的问题，或通过 pull request 提交改进。提交时请说明宿主工具、涉及的 skill、预期行为与实际行为，并附上脱敏后的最小样例。请勿提交凭据、私人稿件、审稿原文或未获再分发许可的第三方论文全文。
 
-## 修改原则
+## 修改约定
 
-- 保持三个模块边界明确，避免把编译成功、编辑通过或模型自检写成科学认证。
-- 对科学结论、参数范围与必要条件保持双向保真；示例明确标为教学用途。
-- 将详细规则放入相关 references，保持 SKILL.md 可发现、可按需读取。
-- 不引入本机绝对路径、特定人员批准记录或强制依赖的私人技能。
-- 保留现有许可证和历史归属；不在生成稿件或报告中自动添加人员、模型或工具的署名与批准结论。
-- 本项目不要求自动添加贡献者署名、签名或 Co-authored-by。
+- 保持四个模块（`science-ledger`、`paper-author`、`paper-figure`、`paper-editor`）各自独立，不引入对外部私人技能或本机绝对路径的依赖。
+- 避免把脚本通过、编译通过、编辑 `PASS` 或模型自检写成科学认证、目检通过或投稿批准。
+- 详细规则放在各模块的 `references/` 下，保持 `SKILL.md` 简洁；适合用代码核对的规则优先写进 `scripts/` 并补单元测试。
+- 示例材料须明确标为教学用途，不把真实私人研究数据混入公开包。
+- 不在生成稿件、图件或报告里自动添加作者署名、工具署名或 Co-authored-by。
 
-## 验证
+## 提交前验证
 
-修改后运行：
+修改后在仓库根目录运行：
 
 ```bash
 python scripts/validate.py
 python -m unittest discover -s tests -v
 ```
 
-修改 `paper-author` 与 `paper-editor` 共享的参考文档时保持两份同步。有意改变包内文件后，确认差异，再运行 `python scripts/validate.py --write-manifest` 更新 `MANIFEST.sha256`，最后重新验证。
+如果改动了 `paper-author` 与 `paper-editor` 共享的参考文件（`native_criteria.md`、`defensive_vs_native.md`、`ledger_fields.md`）或共享脚本（`scripts/prose_diag.py`），需保持两份一致。确认所有改动无误后，运行 `python scripts/validate.py --write-manifest` 更新 `MANIFEST.sha256`，再跑一次验证。
 
-CI 只执行静态校验和验证脚本测试，不会调用模型、支付 API 费用、发布产物或运行论文中的研究计算。涉及模型行为的评估，应说明材料、实际执行内容与限制，不能把提示词检查当作端到端效果证明。
+GitHub Actions（`.github/workflows/validate.yml`）会在 Ubuntu 和 Windows 上运行纯标准库校验，并在 Ubuntu 独立任务中安装 `matplotlib`、`pymupdf`、`pillow` 跑全套测试，不会调用任何大模型 API。

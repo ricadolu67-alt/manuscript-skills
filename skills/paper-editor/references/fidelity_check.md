@@ -1,47 +1,48 @@
 # Two-sided fidelity check (CHECK)
 
-Goal: the text agrees with `LEDGER_PUBLIC.md`. It is neither stronger nor weaker than the ledger, keeps every truth-changing condition in the formal statements, and shows no trace of the workflow. The sentences that matter most are the ones a reader takes away: the abstract, the main-result statements in the introduction, the theorems and corollaries, and the conclusions.
+Compare the requested text with the current `LEDGER_PUBLIC.md`: preserve its strongest supported claims, evidence types and truth-changing conditions. State the checked scope. For local revisions, inspect changed claims and affected dependencies while reusing valid checks elsewhere.
 
 ## Step 1: map assertions to the ledger
 
-List every scientific assertion in the text: theorems, propositions, corollaries, and every sentence in the abstract, introduction or discussion that states a result. Tag each one with a ledger ID (C#, I#, S#) or with "not in ledger". Keep the map internal; the report cites only the problems.
+Map scientific assertions in scope (theorems, propositions, corollaries and result statements in the abstract, introduction or discussion) to ledger IDs (`C#`, `I#`, `S#`) or flag them as "not in ledger". Keep the working map internal; report only concrete issues.
 
-## Step 2: checks that bind (tiers A and B of native_criteria.md)
+## Step 2: binding checks (Tiers A and B of native_criteria.md)
 
 | # | Check | What failure looks like | Route |
 |---|---|---|---|
-| 1 | Overreach | An assertion not in the ledger, or one stronger than its `statement`: a wider quantifier, a dropped regime, a `CONDITIONAL` claim written as a theorem | Rewording fixes it → `FIX`. A genuinely new result → `RETURN_TO_LEDGER` |
-| 2 | Under-claim | A `DECISIVE` claim or P4 implication missing or weakened: Θ stated as an upper bound, "we prove" turned into "suggests", a result moved entirely to the appendix | Wording → `FIX`. Missing or misplaced → `RETURN_TO_AUTHOR` |
-| 2b | Front matter | A `DECISIVE` claim absent from the first two pages, or present there without its key formula | Add the formula from the theorem → `FIX`. Absent from the main text → `RETURN_TO_AUTHOR` |
-| 3 | Formal conditions | A theorem or proposition lacks its `truth_conditions` | `FIX` |
-| 3a | Front-matter conditions | A claim stated without its `reader_condition`, or the abstract or introduction carrying further conditions that the theorem already holds. Never add conditions to make the abstract "self-contained" | `FIX`: add the missing one, or move the extras to the theorem |
-| 4 | Defensive sentences | A qualifying sentence that fails the three-question test in defensive_vs_native.md; a caveat said more than once outside the formal statement | `FIX`, rewritten on the native model |
-| 5 | Internal consistency | The abstract, introduction, theorems and conclusion disagree about one result's object, exponent, regime or constant | `FIX`. If it is unclear which version is right → `RETURN_TO_LEDGER` |
-| 6 | Process traces and labels | The ledger, handoffs, verification status, file names or tool traces, including LaTeX comments; ledger shorthand or `do_not_say` wording in the text; disclaimers about incomplete comparisons or priority | `FIX` |
-| 6b | Undefined symbols | A symbol in a front-matter formula without a prior definition | `FIX`: add the definition from the theorem |
-| 7 | Carry-forward | An I7 review item marked `OPEN` or `ADOPTED` that the text still does not address | Route by content |
+| 1 | Overreach | An assertion not in the ledger, or stronger than its `statement` (wider quantifier, dropped regime, `CONDITIONAL` written as a theorem) | Wording error → `FIX`. Genuinely new or unsupported result → `RETURN_TO_LEDGER` |
+| 2 | Under-claim & coverage | A `DECISIVE` claim or P4 implication missing or weakened (`Θ` stated as an upper bound, `we prove` softened to `suggests`) | Wording → `FIX`. Missing or misplaced content → `RETURN_TO_AUTHOR` |
+| 3 | Conditions | Formal statements missing `truth_conditions`; summaries missing `reader_condition` or carrying redundant extra hypotheses already stated in theorems | `FIX` (or `RETURN_TO_LEDGER` if the condition set itself is incomplete) |
+| 4 | Consistency & notation | Abstract, introduction, theorems, figures and ledger disagree on objects, signs, exponents, constants or regimes; or **one symbol is defined for two distinct objects** across main text and appendices | `FIX` (rename secondary symbol everywhere, including linked supplements). Unresolvable conflict → `RETURN_TO_LEDGER` |
+| 5 | Attribution | A named example or result of other authors lacks a citation, or a paraphrase of prior work is stronger than the source recorded in the ledger ("may admit" turned into "arises") | Missing known citation → `FIX`; unrecorded source claim → `RETURN_TO_LEDGER` |
+| 6 | Defensive prose & process traces | Qualifying sentences failing the three-question test in `defensive_vs_native.md`; ledger names, approval status, check logs or literal `do_not_say` lines appearing in manuscript prose, comments or captions; empty priority disclaimers | `FIX` |
+| 7 | Cross-document references | Renumbered figures, tables, equations or sections leaving stale typed numbers in the main paper or supplied supplement | `FIX` after confirming actual labels |
+| 8 | Review carry-forward | Applicable I7 items marked `OPEN` or `ADOPTED` still unaddressed in the text | Route by content |
 
-## Step 3: diagnostics (tier C, reported but not binding)
+## Step 3: optional diagnostics (Tier C, non-binding)
 
-Payoff claims missing from the front matter, clause and symbol counts, tic ceilings and departures from the default order go in a short `Diagnostics` list. Each entry is one line saying what was seen and whether it was changed. If the author's notes give a reason for a departure, quote the reason and leave the text alone unless a binding check fails.
+Report stylistic diagnostics (semicolon chains, voice mixing, dangling participles, caption lengths, float distances, tic repetition) only when they genuinely affect the reader in this text. Never issue a `FIX` solely for exceeding a heuristic number.
 
-## Step 4: format and venue rules (pre-submission only)
+For LaTeX manuscripts, `python -I scripts/prose_diag.py MAIN.tex [--supp SUPP.tex]` provides optional source-level diagnostics; do not treat its output as rendered layout verification or a scientific verdict.
 
-Check the template, page limit, anonymization and required statements (data, code, AI use, conflicts) against the official rules only. If the rules cannot be found, write "not checked" rather than assuming. Never write or confirm statements on the authors' behalf.
+## Step 4: venue rules (pre-submission only)
+
+When pre-submission formatting is in scope, check template, page limit, anonymization and required disclosure statements (funding, competing interests, data/code availability, AI use, author identifiers) against the official current author guide only. Report each requirement at the strength the guide states (compulsory versus recommended); never assume an omitted statement in a published paper makes it optional, and never invent or confirm disclosures on the authors' behalf. Unverified rules stay `not checked`.
 
 ## Report format
 
-```
-Verdict: PASS / FIX / RETURN_TO_AUTHOR / RETURN_TO_LEDGER   (the most severe content route)
+```text
+Scope: <full manuscript / sections checked; ledger_version>
+Verdict: PASS / FIX / RETURN_TO_AUTHOR / RETURN_TO_LEDGER   (most severe content route)
 Environment: OK / ENV — one line, only for compile, font or toolchain problems
 
 Issues (by impact)
 E1 [check #] location (file:line) — problem — minimal fix — route
 
-Diagnostics (not binding)
+Diagnostics (not binding, optional)
 D1 location — what was seen — changed / left, with reason
 
 Not checked: (only what was genuinely not checked, and why)
 ```
 
-Do not list passed checks or count what was checked. If one problem occurs in several places, report it once with all its locations.
+`PASS` applies strictly to the checked scope and cannot be issued while any required check for that scope remains unresolved. It is not independent scientific acceptance or submission authorization.

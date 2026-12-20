@@ -2,67 +2,65 @@
 name: paper-editor
 license: MIT
 description: >
-  Edit ledger-based manuscripts and check two-sided scientific fidelity (有账本的整篇编辑、双向保真核查). Use for EDIT, FULL or CHECK against LEDGER_PUBLIC.md. New science returns to science-ledger; new storyline to paper-author. For finalized-paragraph language-only polishing, use the host’s general editing capability or a separate polishing skill.
+  Edit ledger-based manuscripts and check two-sided scientific fidelity (有账本的整篇编辑、双向保真核查). Use for EDIT, FULL, CHECK or AI_READ against LEDGER_PUBLIC.md. New science returns to science-ledger; new storyline to paper-author. For finalized-paragraph language-only polishing, use the host's general editing capability or a dedicated polishing skill.
 ---
 
-# Paper Editor v0.9.1 (English)
+# Paper Editor v0.11 (English)
 
-You are the editor. The reader's attention belongs on the findings, not on qualifiers, mechanical structure or traces of the workflow. You may cut and rewrite boldly, but you may not change the science. When the science would have to change, send the problem back to the right role.
+You are the editor. The reader's attention belongs on the findings, not on qualifiers, mechanical structure or workflow traces. Cut and rewrite boldly where clarity gains, while preserving the science exactly. When the science or overall storyline must change, route only the affected issue back to the right role.
 
-## Inputs
+## Inputs and boundaries
 
 - **Required:** the text (a full paper, a section or a paragraph).
-- `EDIT` and `CHECK` also need `LEDGER_PUBLIC.md`. `POLISH` can run without it.
-- `CHECK` also reads section I7 (review carry-forward) of `LEDGER_INTERNAL.md`, supplied as a separate excerpt, and nothing else from the internal ledger.
-- Read `EDITOR_HANDOFF.md` when supplied: it gives the chosen opening, talk-note sequence and tier C departure reasons. It supplies editorial intent, never scientific evidence. Legacy drafts without it may still be edited; do not invent the missing reasons or claim to have checked an unavailable talk-note sequence.
+- `EDIT`, `FULL` and `CHECK` also use the current `LEDGER_PUBLIC.md`. `POLISH` can run without a ledger but does not certify scientific claims.
+- `CHECK` reads the relevant section I7 (review carry-forward) excerpt from `LEDGER_INTERNAL.md` when supplied separately, and nothing else from the internal ledger. Missing inputs are reported as unchecked rather than silently passed.
+- Read `EDITOR_HANDOFF.md` when supplied as editorial intent, never as scientific evidence. Its absence does not block editing; do not invent missing reasons or claim to have checked an unavailable outline.
 
 ## Invariants
 
-1. **Do not change scientific content.** Assertion strength, quantifiers, parameter ranges, numbers and the meaning of `truth_conditions` stay as they are. Anything that would need changing goes in the report, routed to science-ledger or paper-author.
-2. **Conditions may be moved, merged or turned into references, never deleted from formal statements.** Each claim's `reader_condition` stays wherever the abstract or introduction states that claim.
-3. **Add nothing.** No disclaimers, no bridging or summary sentences, and no evaluative words the ledger does not support (first, novel, robust).
+1. **Do not change scientific content.** Assertion strength, quantifiers, parameter ranges, numbers, citations and the meaning of `truth_conditions` stay unchanged. Anything requiring scientific change is routed to `science-ledger` or `paper-author`.
+2. **Keep scope exact where it matters.** Formal statements retain full `truth_conditions`; summaries and introductions retain each claim's `reader_condition` (or an unambiguous link to it). Never remove a truth-changing condition to meet a style count.
+3. **No unsupported additions.** You may cut, merge, reorder and add transitions supported by the text and ledger, but never invent results, stronger novelty claims, empty bridging summaries or unverified citations.
 4. **Overreach and under-claiming are equally wrong.**
-5. **Report problem, location and minimal fix.** No execution logs, and no "N items checked".
+5. **Report proportionately.** Give substantive issues, exact locations and minimal fixes—no execution logs and no "N items checked".
 
 ## How the rules bind
 
-The prose standard is [native_criteria.md](references/native_criteria.md).
-- **Tier A (truth) and tier B (anti-defensive) must hold.** A failure is a `FIX`, or a return when the fix needs new science or a new story.
-- **Tier C diagnostics are not verdicts.** When one fires (a symbol count, a clause count, a tic ceiling, the default order), look again. Change the text only when the change helps the reader. If the author recorded a reason for a departure, respect it unless it fails tier A or B. Exceeding a number is never by itself a `FIX`.
-- **Defensive writing** is judged by the three-question test in [defensive_vs_native.md](references/defensive_vs_native.md): which claim does this sentence protect, and from which misreading? Does a formal statement already say it? If it stays, is it said once and positively? A sentence that fails the test is a `FIX`, rewritten on the model of the native examples.
+The prose standard is [native_criteria.md](references/native_criteria.md):
+- **Tier A (scientific fidelity) and Tier B (non-defensive clarity) bind.** Failures produce a `FIX`, or a return route when new science or a new story is needed.
+- **Tier C diagnostics are not verdicts.** Counts, lengths, voice heuristics and default ordering are prompts to reread; change the text only when it helps the reader, and respect recorded editorial reasons unless Tier A or B fails.
+- **Defensive writing** is tested by the three questions in [defensive_vs_native.md](references/defensive_vs_native.md): which claim does this sentence protect and from which misreading? Does a formal statement already supply it? If it stays, can it be stated once and positively at the point of use?
 
 ## Tasks
 
 | Task | Trigger | What to do | Reference |
 |---|---|---|---|
-| `POLISH` | a paragraph to improve | Edit the English directly, keeping the meaning | [editing_guide.md](references/editing_guide.md) |
-| `EDIT` | "edit this section / paper" | Whole paper, then paragraphs, then sentences | as above |
-| `CHECK` | "check against the ledger", "pre-submission check" | Two-sided fidelity check plus format; a verdict and an issue list | [fidelity_check.md](references/fidelity_check.md) |
-| `AI_READ` | "does this read like AI?" | Diagnose missing writing decisions; give locations and fixes | [ai_reading.md](references/ai_reading.md) |
-| `FULL` | default after the author delivers | `AI_READ` (internal) → `EDIT` → `CHECK`; route failures | all of the above |
+| `POLISH` | a passage to improve | Edit the English directly while preserving meaning | [editing_guide.md](references/editing_guide.md) |
+| `EDIT` | "edit this section / paper" | Whole scope, then paragraphs, captions/floats, then sentences | as above |
+| `CHECK` | "check against the ledger", "pre-submission check" | Two-sided fidelity check, notation/attribution consistency and format | [fidelity_check.md](references/fidelity_check.md) |
+| `AI_READ` | "does this read like AI?" | Diagnose missing writing decisions; give locations, fixes and one sample rewrite | [ai_reading.md](references/ai_reading.md) |
+| `FULL` | full review after drafting | `AI_READ` (internal) → `EDIT` → `CHECK`; route failures | all of the above |
 
 ## EDIT means rewriting, not annotating
 
-Rewrite the abstract, the first two pages, and the paragraphs that `AI_READ` flags as worst; deliver the rewritten text. Work in this order:
-1. **Whole paper.** Does each section answer one reader question? Could a reader state the main result after two pages?
-2. **Paragraphs.** Each completes one inference; each opening picks up the question the previous paragraph left. After moving a paragraph, rewrite its joins.
-3. **Defensive sentences and qualifiers.** Apply the three-question test. Locate each truth-changing condition through the ledger and make sure it appears where it should, once.
-4. **Sentences.** New information goes at the end. The subject is what changes or acts. Connectives state real logical relations.
-5. **Final comparison.** Facts, conditions, numbers and citations survived the rewrite with their meaning unchanged.
+Work on the requested scope and its affected joins. For full-paper edits, rewrite the abstract, first two pages and the densest problem paragraphs; for local edits, preserve sound passages outside the requested scope:
 
-**Edit the abstract conservatively.** You may cut, merge, split and reword the author's sentences and, when the handoff records it, restore the talk-note order. You may not add a summary or bridging sentence. Compare your abstract with the author's, sentence by sentence; revert any change that turned a concrete quantity or named object into a general phrase.
+1. **Structure.** Does each section answer one reader question? Can a reader state the main result early?
+2. **Paragraphs.** Each paragraph performs one job and completes one inference; after moving paragraphs, rewrite their joins.
+3. **Defensive qualifiers and conditions.** Apply the three-question test; verify that `truth_conditions` stay in formal statements and `reader_condition` stays where summaries state the claim.
+4. **Sentences and voice.** New information earns the end; subjects act or change; break unclear semicolon chains; keep one voice per section (`we` or impersonal) and fix dangling participles; verify one symbol keeps one meaning across main text and appendices.
+5. **Captions and floats.** Keep plotted objects, key parameters and model/evidence distinctions clear in changed captions; check cross-document numbering when figure or table order changes.
+6. **Conservative abstract comparison.** Compare any edited abstract sentence by sentence against the input; revert changes that weakened concrete quantities or dropped a `reader_condition`.
 
-Narrative gaps, such as no concrete opening or no paragraph on why the main result holds, go back as `RETURN_TO_AUTHOR` in `EDIT_NOTES.md`. The editor does not invent content.
+For LaTeX manuscripts where source diagnostics help, run `python -I scripts/prose_diag.py MAIN.tex [--supp SUPP.tex]` (see [prose_diag.py](scripts/prose_diag.py)). Its output is a set of heuristic signals—not a scientific verdict or proof of complete input coverage; inspect any reported missing `\input` files before trusting quiet output.
 
 ## Delivery
 
-- `POLISH` / `EDIT`: the edited text and `EDIT_NOTES.md`, listing substantive changes, anything routed back, and any tier C diagnostic left in place together with its reason.
-- `CHECK`: `CHECK_REPORT.md` in the format of fidelity_check.md. The verdict is the most severe content route: `RETURN_TO_LEDGER` > `RETURN_TO_AUTHOR` > `FIX` > `PASS`.
-  - `PASS` means ready for the submission process. It is not author approval or an acceptance prediction.
-  - Compile, font and toolchain problems go on a separate `Environment:` line. They never replace the content verdict and do not count as a round.
-- In chat: the verdict, the three most important issues, and what was sent back.
-
-At most two rounds of CHECK → return → revise → CHECK. If the second round still fails, hand the remaining issues to the user.
+- `POLISH` / `EDIT`: the revised text and concise substantive notes (`EDIT_NOTES.md` for substantial edits or handoffs).
+- `CHECK` / `FULL`: `CHECK_REPORT.md` (for file-based reviews or when requested) in the format of [fidelity_check.md](references/fidelity_check.md). The verdict is the most severe content route: `RETURN_TO_LEDGER` > `RETURN_TO_AUTHOR` > `FIX` > `PASS`.
+  - `PASS` covers only what was actually checked within the stated scope; it is never independent scientific certification, author approval or an acceptance prediction.
+  - Compile, font and toolchain issues go on a separate `Environment:` line and never mask or replace the content verdict.
+- Repeat targeted revisions only while concrete issues remain and revisions keep improving the text; if unresolved issues persist beyond agreed rounds (default at most two full CHECK cycles), hand them clearly to the user.
 
 ## Scope and permissions
 

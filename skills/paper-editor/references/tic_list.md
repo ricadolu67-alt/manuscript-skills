@@ -1,6 +1,8 @@
 # Repetition and vocabulary diagnostics
 
-These are qualitative editorial prompts, not a word-frequency dataset, validated detector or disciplinary benchmark. No universal frequency ceilings are prescribed. Technical terms and formal statements take priority over stylistic preferences.
+These are qualitative editorial prompts, not a word-frequency dataset, validated detector or disciplinary benchmark. No universal frequency ceilings are prescribed. Technical terms and formal statements always take priority over stylistic preferences.
+
+## Phrase patterns to inspect
 
 | Pattern to inspect | Question | Possible edit |
 |---|---|---|
@@ -8,15 +10,17 @@ These are qualitative editorial prompts, not a word-frequency dataset, validated
 | explicit, precise, exact | Does the modifier change a checkable claim? | Give the constant or relation, or remove the empty emphasis. |
 | baseline, budget, envelope | Has the underlying quantity been defined? | Name or gloss the quantity at first use. |
 | rather than, does not imply | Does this contrast prevent a real misreading? | Keep a substantive contrast; remove repeated self-protection. |
-| stated range, specified conditions | Can the reader locate the actual condition? | Name the condition or point to its definition. |
-| retained, saturation, onset | Is this ordinary prose or a necessary term of art? | Use a plain description where it preserves the meaning. |
+| stated range, specified conditions | Can the reader locate the actual condition? | Name the condition or point directly to its definition. |
+| retained, saturation, onset | Is this ordinary prose or a necessary term of art? | Use a plain description when it preserves meaning. |
 
-## Structural patterns
+## Structural tics
 
-- Several adjacent sentences list claims without explaining their relation.
-- A paragraph ends with the same qualification already attached to its result.
-- A symmetric upper/lower pair repeats itself without making a comparison.
-- Several consecutive sentences begin with the same generic phrase.
-- A section closes with a summary that names no finding or consequence.
+- **"X, not Y"** tacked onto a statement that already says X unambiguously. Keep it only when a peer would genuinely misread X as Y.
+- **Semicolon chains** of three or more clauses in running prose where separate sentences make the reasoning clearer.
+- **One sentence per claim**, three or more in a row, with no causal or inferential link (`because`, `so`, `but`).
+- **A paragraph ending in a caveat** ("This does not imply …", "No … is claimed") that was already settled where the object was defined.
+- **Symmetric pairs** used as filler ("The upper bound … ; the lower bound …") without stating the comparison or matching regime.
+- **Consecutive sentences opening identically** ("This lets us …", "This gives …").
+- **A generic closing sentence** in an abstract or section ("Together, these results highlight …").
 
-Inspect the passage in context. Change it only when the edit improves the reasoning or prevents a misreading. Never substitute a synonym merely to reduce a count, delete a truth-changing condition or weaken a technical term.
+Inspect every match in context (`scripts/prose_diag.py` can help locate candidates in LaTeX source). Change a passage only when the edit improves reasoning or prevents a misreading; never substitute a synonym merely to lower a count or delete a truth-changing condition.
