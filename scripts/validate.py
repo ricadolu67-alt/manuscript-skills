@@ -9,9 +9,13 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 
-SKILLS = ('science-ledger', 'paper-author', 'paper-figure', 'paper-editor')
+SKILLS = (
+    'science-ledger', 'paper-author', 'paper-figure', 'paper-editor',
+    'paper-literature', 'paper-verifier', 'paper-reviewer',
+)
 IGNORED = {'.git', '__pycache__', '.venv', '.pytest_cache'}
-IGNORED_LOCAL_FILES = {'EXEMPLARS.local.md'}
+LOCAL_DENY_FILE = '.deny-patterns.local'
+IGNORED_LOCAL_FILES = {'EXEMPLARS.local.md', LOCAL_DENY_FILE}
 IGNORED_LOCAL_DIRS = (
     ('skills', 'paper-author', 'exemplars', 'local'),
 )
@@ -87,18 +91,33 @@ def local_link_error(root, source, target):
     return None
 
 
-def validate(root, verify_manifest=True):
+def validate(root, verify_manifest=True, extra_deny_patterns=()):
     root = root.resolve()
     errors = []
+    deny_rules = []
+    for line_no, pattern in enumerate(extra_deny_patterns, 1):
+        if isinstance(pattern, str):
+            pattern = pattern.strip()
+            if not pattern or pattern.startswith('#'):
+                continue
+        try:
+            deny_rules.append((line_no, re.compile(pattern)))
+        except (re.error, ValueError, OverflowError, RecursionError):
+            # Regex diagnostics can contain private fragments of the pattern.
+            return [f'invalid local deny pattern at line {line_no}']
+
     for required in ('README.md', 'LICENSE', 'CONTRIBUTING.md', 'VERSION', 'docs/USAGE.md', '.gitattributes'):
         if not (root / required).is_file():
             errors.append(f'missing required project file: {required}')
     attributes = root / '.gitattributes'
     if attributes.exists() and '* text eol=lf' not in attributes.read_text(encoding='utf-8').splitlines():
         errors.append('missing explicit LF checkout rule')
-    entries = list((root / 'skills').iterdir()) if (root / 'skills').is_dir() else []
+    skills_dir = root / 'skills'
+    entries = []
+    if skills_dir.is_dir():
+        entries = [p for p in skills_dir.iterdir() if not (p.name in IGNORED_LOCAL_FILES and p.is_file())]
     if {p.name for p in entries} != set(SKILLS) or any(not p.is_dir() for p in entries):
-        errors.append('skills/ must contain exactly the four skill directories')
+        errors.append('skills/ must contain exactly the seven skill directories')
     for skill in SKILLS:
         license_path = root / 'skills' / skill / 'LICENSE'
         if not license_path.is_file():
@@ -127,18 +146,24 @@ def validate(root, verify_manifest=True):
             continue
         if '\x00' in text or '\r' in text or text.startswith('\ufeff'):
             errors.append(f'nonportable text encoding or line endings: {rel}')
+        # Secondary diagnostics can also quote source text, e.g. a broken link.
+        matches = [line_no for line_no, rule in deny_rules if rule.search(text)]
+        for line_no in matches:
+            errors.append(f'matched local deny pattern at line {line_no}: {rel}')
         if p.suffix == '.py':
             try:
                 compile(text, rel, 'exec')
             except SyntaxError as exc:
-                errors.append(f'python syntax error in {rel}: {exc.msg}')
+                detail = '' if matches else f': {exc.msg}'
+                errors.append(f'python syntax error in {rel}{detail}')
         if p.suffix == '.md':
             if re.search(r'\b[A-Za-z]:[/\\]|/(?:Users|home)/[^/\s]+/', text):
                 errors.append(f'personal absolute path: {rel}')
             if re.search(
-                r'barrier_omd|−107π/560|thixotropic lubrication|EVAL_R[0-9]|LEASE_ACTIVE|'
-                r'Our drafts \(range\)|exemplars/fluids/|claim_evidence_matrix\.csv|'
-                r'nature-polishing|nature-figure|lognormal media|Darcy papers|JNNFM manuscript|1105 survey',
+                r'EVAL_R[0-9]|LEASE_ACTIVE|Our drafts \(range\)|claim_evidence_matrix\.csv|'
+                r'nature-polishing|nature-figure|nature-academic-search|nature-citation|'
+                r'nature-ref-verifier|nature-paper-card|nature-reviewer|nature-response|'
+                r'nature-statistics',
                 text,
             ):
                 errors.append(f'private example or internal coordination marker: {rel}')
@@ -149,6 +174,8 @@ def validate(root, verify_manifest=True):
             for target in re.findall(r'(?<!!)\[[^\]\n]+\]\(([^)\n]+)\)', text):
                 err = local_link_error(root, p, target)
                 if err:
+                    if matches:
+                        err = err.partition(':')[0]
                     errors.append(f'{rel}: {err}')
     shared_pairs = (
         ('references/defensive_vs_native.md', 'shared reference differs: defensive_vs_native.md'),
@@ -187,8 +214,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--write-manifest', action='store_true', help='refresh checksums after reviewing intentional changes')
+    parser.add_argument('--deny-patterns', type=Path,
+                        help=f'UTF-8 file with one regex per line. Inside the project use {LOCAL_DENY_FILE}.')
     args = parser.parse_args()
-    errors = validate(args.root, verify_manifest=not args.write_manifest)
+    extra_patterns = ()
+    if args.deny_patterns:
+        try:
+            rules = args.deny_patterns.resolve()
+            if rules.is_relative_to(args.root.resolve()) and rules.name != LOCAL_DENY_FILE:
+                parser.error(f'--deny-patterns: use {LOCAL_DENY_FILE} inside the project or store the file outside it')
+            extra_patterns = rules.read_text(encoding='utf-8-sig').splitlines()
+        except (OSError, UnicodeError, RuntimeError):
+            parser.error('--deny-patterns: expected a readable UTF-8 file')
+    errors = validate(args.root, verify_manifest=not args.write_manifest, extra_deny_patterns=extra_patterns)
     if errors:
         for error in errors:
             print(f'ERROR: {error}')

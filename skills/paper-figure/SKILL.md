@@ -21,9 +21,9 @@ description: >
 
 本 skill 内置独立的期刊路由、Matplotlib 物理/数理风格预设与渲染画布检查器，不依赖外部绘图 skill：
 
-1. **解析期刊预设**：读取 [references/journal_profiles.md](references/journal_profiles.md)，运行 `python -I scripts/journal_style.py "JFM"` 解析目标期刊默认栏宽与字体；整套图一次选定，自定义宽度显式传入绘图和验收脚本。
+1. **解析期刊预设**：读取 [references/journal_profiles.md](references/journal_profiles.md)，运行 `python -I <skill-dir>/scripts/journal_style.py "JFM"`（`<skill-dir>` 为本 `SKILL.md` 所在目录）解析目标期刊默认栏宽与字体；整套图一次选定，自定义宽度显式传入绘图和验收脚本。
 2. **可复现绘图与画布自检**：新科学图默认 Python/Matplotlib（R 项目沿用 R；非定量示意优先可复现几何绘制，不把生成式图像当作数值结构）。引入 [scripts/physstyle.py](scripts/physstyle.py)，显式传入目标期刊与精确毫米尺寸，绘制后对实时画布运行 `ps.lint(fig, target=...)` 检查边框、刻度方向、配色克制、图内长句与画布边界，并用 `ps.save(...)` 导出精确尺寸、去元数据的矢量与高分位图。
-3. **落版文件验收**：运行 `python -I scripts/check_delivery.py fig.pdf fig.svg fig.png --width-mm <W> --dpi 600 --min-pt 7.5` 检查实际导出的 PDF 字体嵌入/Type 3/落版最小字号/内嵌图 PPI、SVG 文本节点与外链、位图像素/DPI 及 SHA-256（见 [scripts/check_delivery.py](scripts/check_delivery.py)）。缺失可选依赖时如实报告跳过项。
+3. **落版文件验收**：运行 `python -I <skill-dir>/scripts/check_delivery.py fig.pdf fig.svg fig.png --width-mm <W> --dpi 600 --min-pt 7.5` 检查实际导出的 PDF 字体嵌入/Type 3/落版最小字号/内嵌图 PPI、SVG 文本节点与外链、位图像素/DPI 及 SHA-256（见 [scripts/check_delivery.py](scripts/check_delivery.py)）。缺失可选依赖时如实报告跳过项。
 4. **目检与交付**：脚本通过不等于目检通过。交付时给出图件路径、关键取舍、实际验收状态与可复现信息；受限返修明确列出改动文件，仅在获授权入稿时编辑正文或编译页面。
 
 ## Scope and permissions

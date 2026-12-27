@@ -2,7 +2,7 @@
 name: paper-author
 license: MIT
 description: >
-  Draft or restructure manuscripts and sections from LEDGER_PUBLIC.md (整篇论文起草、论证重构、有账本的小节写作). Requires a public ledger; use science-ledger to create or update it. Scientific verification, finalized-paragraph language polishing and submission correspondence belong to other skills.
+  Draft or restructure manuscripts and sections from LEDGER_PUBLIC.md (整篇论文起草、论证重构、有账本的小节写作). Requires a public ledger; use science-ledger to create or bootstrap it. Excludes figure rendering (paper-figure), proof/numeric verification (paper-verifier), simulated peer review (paper-reviewer) and ledger-free language polishing.
 ---
 
 # Paper Author v0.11 (English)
@@ -49,7 +49,7 @@ The prose standard is [native_criteria.md](references/native_criteria.md). Tier 
    - after each main theorem, explain the key idea in words and state what the result changes;
    - present prior work in logical or chronological order, naming authors, their bound or finding, and the supported change.
 7. **Finalize the abstract last** (for full-paper drafts), from the finished introduction and talk outline, following [abstract.md](fragments/section/abstract.md).
-8. **Self-check as two readers + optional LaTeX diagnostics.** Check that a stranger can follow the finding and an expert can locate its exact statement and support; confirm Tiers A and B against the ledger (both overreach and under-claiming). For LaTeX drafts where source-level diagnostics help, optionally run `python -I scripts/prose_diag.py MAIN.tex [--supp SUPP.tex]` (see [prose_diag.py](scripts/prose_diag.py)) and treat its output as prompts for judgement, not rigid thresholds.
+8. **Self-check as two readers + optional LaTeX diagnostics.** Check that a stranger can follow the finding and an expert can locate its exact statement and support; confirm Tiers A and B against the ledger (both overreach and under-claiming). For LaTeX drafts where source-level diagnostics help, optionally run `python -I <skill-dir>/scripts/prose_diag.py MAIN.tex [--supp SUPP.tex]` (`<skill-dir>` is the directory containing this `SKILL.md`; see [prose_diag.py](scripts/prose_diag.py)) and treat its output as prompts for judgement, not rigid thresholds.
 
 **Fall back** when a scientific conflict prevents faithful writing (for example, contradictory P4 items or an unsupported comparison). Report the exact claim and missing support for a targeted `science-ledger` `UPDATE` rather than papering over it with wording.
 

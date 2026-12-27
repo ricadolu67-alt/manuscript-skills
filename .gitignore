@@ -6,3 +6,4 @@ __pycache__/
 Thumbs.db
 skills/paper-author/exemplars/local/
 **/EXEMPLARS.local.md
+.deny-patterns.local

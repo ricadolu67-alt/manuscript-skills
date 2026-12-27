@@ -1,0 +1,3 @@
+claim_id,source_id,version,source,level,locator,assumptions,conclusion,relation,reason
+C1,DEMO-FTCS,demo-1.0,README.md,SECTION,A. Stability bound,1D FTCS on a uniform periodic grid with constant diffusivity alpha > 0 and 0 < r <= 1/2,Discrete L2 norm is non-increasing in time,COVERS,Simulated source shows that every Fourier mode has |G| <= 1
+C2,DEMO-FTCS,demo-1.0,README.md,SECTION,B. Nyquist counterexample,1D FTCS on a uniform periodic grid with an even point count and constant diffusivity alpha > 0 and r > 1/2,Unit Nyquist mode grows in amplitude as |1 - 4r|^n,COVERS,Simulated source gives the alternating mode with G < -1

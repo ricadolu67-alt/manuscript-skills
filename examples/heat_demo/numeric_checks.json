@@ -1,0 +1,19 @@
+{
+  "expected_ids": ["G_nyquist_r049", "G_nyquist_r052"],
+  "checks": [
+    {
+      "id": "G_nyquist_r049",
+      "reference": "-0.96",
+      "actual": "-0.960000000001",
+      "atol": "1e-10",
+      "op": "<"
+    },
+    {
+      "id": "G_nyquist_r052",
+      "reference": "-1.08",
+      "actual": "-1.080000000001",
+      "atol": "1e-10",
+      "op": "<"
+    }
+  ]
+}

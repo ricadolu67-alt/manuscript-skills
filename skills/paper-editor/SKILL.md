@@ -2,7 +2,7 @@
 name: paper-editor
 license: MIT
 description: >
-  Edit ledger-based manuscripts and check two-sided scientific fidelity (有账本的整篇编辑、双向保真核查). Use for EDIT, FULL, CHECK or AI_READ against LEDGER_PUBLIC.md. New science returns to science-ledger; new storyline to paper-author. For finalized-paragraph language-only polishing, use the host's general editing capability or a dedicated polishing skill.
+  Edit ledger-based manuscripts and check two-sided scientific fidelity (有账本的整篇编辑、去 AI 防御腔、双向保真核查). Use for EDIT, FULL, CHECK or AI_READ against LEDGER_PUBLIC.md. New science returns to science-ledger; new storyline to paper-author; simulated referee reports use paper-reviewer; proof/numeric verification uses paper-verifier. For ledger-free language-only polishing, use general editing tools.
 ---
 
 # Paper Editor v0.11 (English)
@@ -52,7 +52,7 @@ Work on the requested scope and its affected joins. For full-paper edits, rewrit
 5. **Captions and floats.** Keep plotted objects, key parameters and model/evidence distinctions clear in changed captions; check cross-document numbering when figure or table order changes.
 6. **Conservative abstract comparison.** Compare any edited abstract sentence by sentence against the input; revert changes that weakened concrete quantities or dropped a `reader_condition`.
 
-For LaTeX manuscripts where source diagnostics help, run `python -I scripts/prose_diag.py MAIN.tex [--supp SUPP.tex]` (see [prose_diag.py](scripts/prose_diag.py)). Its output is a set of heuristic signals—not a scientific verdict or proof of complete input coverage; inspect any reported missing `\input` files before trusting quiet output.
+For LaTeX manuscripts where source diagnostics help, run `python -I <skill-dir>/scripts/prose_diag.py MAIN.tex [--supp SUPP.tex]` (`<skill-dir>` is the directory containing this `SKILL.md`; see [prose_diag.py](scripts/prose_diag.py)). Its output is a set of heuristic signals—not a scientific verdict or proof of complete input coverage; inspect any reported missing `\input` files before trusting quiet output.
 
 ## Delivery
 
