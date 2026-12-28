@@ -212,6 +212,11 @@ class PhysStyleTests(unittest.TestCase):
             )
             self.assertEqual(rep['errors'], [], msg=f'artifact={artifact.name}: {rep}')
             self.assertEqual(rep['review'], [], msg=f'artifact={artifact.name}: {rep}')
+            if artifact.suffix == '.pdf':
+                fe = rep['font_embedding']
+                self.assertEqual(fe['status'], 'all_embedded', msg=f'pdf font_embedding: {fe}')
+                self.assertGreater(fe['total'], 0)
+                self.assertEqual(fe['embedded'], fe['total'])
 
 
 if __name__ == '__main__':

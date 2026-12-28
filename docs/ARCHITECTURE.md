@@ -38,8 +38,8 @@
 ```mermaid
 flowchart TB
     subgraph L0["1. 查新与数值核验层"]
-        MAT["matrix.csv"] --> AM["audit_matrix.py<br/>强制直接阅读证据 / 拦截摘要下结论"]
-        VAL["checks.json"] --> CV["compare_values.py<br/>Decimal/Fraction 精确有理数容差核对"]
+        MAT["matrix.csv + readings.csv"] --> AM["audit_matrix.py<br/>强制直接阅读证据 / 阅读清单版本核对"]
+        VAL["checks.json / bounds.json"] --> CV["compare_values.py + check_bounds.py<br/>精确有理数容差与保守区间严格界核验"]
     end
 
     subgraph L1["2. 账本层"]
@@ -102,15 +102,15 @@ manuscript-skills/
 │   ├── paper-author/       # [核心] 起草规范、稿型/章节片段、BYO 范文说明与 prose_diag.py
 │   ├── paper-figure/       # [核心] 制图设计/验收规范、期刊预设、physstyle.py 与 check_delivery.py
 │   ├── paper-editor/       # [核心] 编辑/去 AI 味/双向保真规范与同步版 prose_diag.py
-│   ├── paper-literature/   # [专项] 查新检索规范与 audit_matrix.py
-│   ├── paper-verifier/     # [专项] 证明/数值/证书/复现核验规范与 compare_values.py
-│   └── paper-reviewer/     # [专项] 学科模拟外审标准与反向核对规范
+│   ├── paper-literature/   # [专项] 查新检索规范、阅读清单与 audit_matrix.py
+│   ├── paper-verifier/     # [专项] 证明/数值/区间/引文/批量核验规范、compare_values.py 与 check_bounds.py
+│   └── paper-reviewer/     # [专项] 学科模拟外审标准、数学自检与独立复审规范
 ├── examples/
-│   └── heat_demo/          # 可直接运行的教学样例（覆盖全部 5 组检查脚本）
+│   └── heat_demo/          # 可直接运行的教学样例（覆盖全部脚本）
 ├── scripts/
 │   └── validate.py         # 静态包结构、双份同步、脱敏与 MANIFEST.sha256 校验器
 ├── tests/                  # 覆盖 7 个模块配套脚本与包校验的单元测试
-└── docs/                   # 架构说明与使用指南
+└── docs/                   # 架构说明、使用指南与实验依据（EVALUATION.md）
 ```
 
 `paper-author` 与 `paper-editor` 共享的参考文档和 `prose_diag.py` 保留两份副本，是为了让每个 skill 目录都能独立复制到宿主工具中使用；两份文件的一致性由 `scripts/validate.py` 和 GitHub Actions 自动校验。

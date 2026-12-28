@@ -27,16 +27,57 @@ def svg_mm(length):
     return float(m[1]) * scale[m[2]]
 
 
+def font_report(doc, page, row, pattern):
+    """Keep the legacy name map and report each PDF font resource separately."""
+    fonts, records, seen = {}, [], set()
+    row['fonts'] = fonts
+    summary = row['font_embedding']
+    for xref, _, kind, raw, *_ in page.get_fonts():
+        name = raw.split('+')[-1]
+        fonts[name] = kind
+        if xref and xref in seen:
+            continue
+        seen.add(xref)
+        status = 'unverified'
+        if kind == 'Type3':
+            status = 'type3'
+        elif xref:
+            try:
+                data = doc.extract_font(xref)[3]
+                if data:
+                    status = 'embedded'
+                elif data == b'':
+                    status = 'unembedded'
+            except (RuntimeError, ValueError, TypeError, IndexError):
+                pass
+        records.append({'xref': xref, 'name': name, 'type': kind, 'status': status})
+        if status != 'embedded':
+            row['errors'].append(f'PDF font {name} (xref {xref}): {status}')
+        if pattern and not re.search(pattern, name, re.I):
+            row['errors'].append('unexpected font ' + name)
+    count = sum(r['status'] == 'embedded' for r in records)
+    if not records:
+        state = 'no_fonts'
+    elif count == len(records):
+        state = 'all_embedded'
+    else:
+        state = 'issues'
+    summary.update(status=state, embedded=count, total=len(records), resources=records)
+    return fonts
+
+
 def inspect(path, a):
     errors, review = [], []
     row = {'file': str(path), 'errors': errors, 'review': review}
+    suffix = path.suffix.lower()
+    if suffix == '.pdf':
+        row['font_embedding'] = {'status': 'unverified'}
     try:
         with path.open('rb') as stream:
             digest = hashlib.sha256()
             for block in iter(lambda: stream.read(1048576), b''):
                 digest.update(block)
             row['sha256'] = digest.hexdigest()
-        suffix = path.suffix.lower()
         if suffix == '.pdf':
             try:
                 import fitz
@@ -50,16 +91,7 @@ def inspect(path, a):
                 dims = [x * 25.4 / 72.0 for x in (page.rect.width, page.rect.height)]
                 if dims[0] <= 0 or dims[1] <= 0:
                     raise ValueError('PDF page has non-positive dimensions')
-                fonts = {}
-                for xref, _, kind, name, *_ in page.get_fonts():
-                    name = name.split('+')[-1]
-                    embedded = bool(xref and doc.extract_font(xref)[3])
-                    fonts[name] = kind
-                    if kind == 'Type3' or not embedded:
-                        errors.append('Type3 or unembedded font ' + name)
-                    if a.font_pattern and not re.search(a.font_pattern, name, re.I):
-                        errors.append('unexpected font ' + name)
-                row['fonts'] = fonts
+                fonts = font_report(doc, page, row, a.font_pattern)
                 spans = [
                     s for b in page.get_text('dict', flags=0)['blocks']
                     for line in b.get('lines', []) for s in line['spans']

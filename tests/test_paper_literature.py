@@ -114,6 +114,35 @@ class AuditMatrixTests(unittest.TestCase):
         self.assertTrue(rep['errors'])
         self.assertEqual(rep['without_direct_evidence'], ['C1'])
 
+    def test_inventory_passes_on_bundled_demo_and_flags_superseded_or_mismatch(self):
+        demo_dir = REPO_ROOT / 'examples/heat_demo'
+        rep = audit_matrix.audit(
+            demo_dir / 'literature_matrix.csv',
+            claims=['C1', 'C2'],
+            inventory=demo_dir / 'reading_inventory.csv',
+        )
+        self.assertEqual(rep['errors'], [])
+        self.assertEqual(rep['version_review'], [])
+        self.assertEqual(rep['without_direct_evidence'], [])
+        self.assertEqual(rep['unused_inventory'], [])
+
+        inv_sup = self.write(
+            'inv_sup.csv',
+            'source_id,version,source,level,use\nS1,v1,x,FULL,SUPERSEDED\n',
+        )
+        code, report = self.run_cli('--claims', 'C1', '--inventory', str(inv_sup))
+        self.assertEqual(code, 1)
+        self.assertEqual(len(report['version_review']), 1)
+        self.assertEqual(report['without_direct_evidence'], ['C1'])
+
+        inv_bad = self.write(
+            'inv_bad.csv',
+            'source_id,version,source,level,use\nS1,v1,x,ABSTRACT,CURRENT\n',
+        )
+        code2, report2 = self.run_cli('--claims', 'C1', '--inventory', str(inv_bad))
+        self.assertEqual(code2, 2)
+        self.assertTrue(any('inconsistent with reading log' in str(e) for e in report2['errors']))
+
 
 if __name__ == '__main__':
     unittest.main()

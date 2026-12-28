@@ -1,10 +1,11 @@
 """Exact decimal scalar checks using rational arithmetic.
 
 Exit codes:
-  0  all checks passed
+  0  all checks passed (and required coverage matched)
   1  at least one check failed
-  2  invalid JSON or malformed check specification
+  2  invalid JSON, malformed check specification, or required coverage mismatch
 """
+import argparse
 from decimal import Context, Decimal, InvalidOperation
 from fractions import Fraction
 import json
@@ -44,7 +45,7 @@ def _approx_decimal(frac):
     return format(value, 'f' if -4 <= value.adjusted() < ctx.prec else 'e')
 
 
-def compare(data):
+def evaluate(data, require_complete=False):
     if not isinstance(data, dict) or (data.keys() - {'checks', 'expected_ids'}):
         raise ValueError('unexpected top-level fields')
     if 'checks' not in data:
@@ -87,27 +88,75 @@ def compare(data):
             'limit': str(limit),
             'status': 'PASS' if passed else 'FAIL',
         })
+    ids = data.get('expected_ids')
     if 'expected_ids' in data:
-        ids = data['expected_ids']
-        if not isinstance(ids, list) or len(ids) != len(seen) or set(ids) != seen:
-            raise ValueError('expected_ids coverage mismatch')
-    return results
+        if (
+            not isinstance(ids, list)
+            or any(not isinstance(i, str) or not i or i.strip() != i for i in ids)
+            or len(set(ids)) != len(ids)
+        ):
+            raise ValueError('invalid or duplicate expected id')
+        expected = set(ids)
+        missing_ids, extra_ids = sorted(expected - seen), sorted(seen - expected)
+        coverage = 'MISMATCH' if missing_ids or extra_ids else 'COMPLETE'
+    else:
+        coverage, missing_ids, extra_ids = 'UNKNOWN', None, None
+    invalid = coverage == 'MISMATCH' or (require_complete and coverage == 'UNKNOWN')
+    failed = sum(v['status'] == 'FAIL' for v in results)
+    code = 2 if invalid else int(bool(failed))
+    report = {
+        'coverage': coverage,
+        'expected': len(ids) if ids is not None else None,
+        'checked': len(results),
+        'missing': missing_ids,
+        'extra': extra_ids,
+        'failed': failed,
+        'results': results,
+    }
+    return report, code
+
+
+def coverage_error(report):
+    if report['coverage'] == 'UNKNOWN':
+        return 'expected_ids required for complete coverage'
+    return (
+        'expected_ids coverage mismatch: missing='
+        + repr(report['missing'])
+        + ' extra='
+        + repr(report['extra'])
+    )
+
+
+def compare(data):
+    """Legacy API returns rows, raising ValueError for invalid coverage."""
+    report, code = evaluate(data)
+    if code == 2:
+        raise ValueError(coverage_error(report))
+    return report['results']
 
 
 def main():
     sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--summary', action='store_true', help='report coverage and rows as JSON')
+    parser.add_argument('--require-complete', action='store_true', help='require a matching expected_ids list')
+    parser.add_argument('input', type=Path)
+    args = parser.parse_args()
     try:
-        if len(sys.argv) != 2:
-            raise ValueError('usage: compare_values.py checks.json')
         payload = json.loads(
-            Path(sys.argv[1]).read_text(encoding='utf-8-sig'),
+            args.input.read_text(encoding='utf-8-sig'),
             object_pairs_hook=unique,
             parse_float=Decimal,
             parse_int=Decimal,
         )
-        out = compare(payload)
-        print(json.dumps(out, ensure_ascii=False, indent=2))
-        return int(any(v['status'] == 'FAIL' for v in out))
+        report, code = evaluate(payload, args.require_complete)
+        if code == 2:
+            print('INVALID:', coverage_error(report), file=sys.stderr)
+        elif report['coverage'] == 'UNKNOWN':
+            print('Coverage UNKNOWN: supplied rows only (no expected_ids).', file=sys.stderr)
+        if args.summary or code != 2:
+            print(json.dumps(report if args.summary else report['results'], ensure_ascii=False, indent=2))
+        return code
     except (OSError, ValueError, InvalidOperation, KeyError, TypeError) as exc:
         print('INVALID:', exc, file=sys.stderr)
         return 2

@@ -8,7 +8,7 @@
 
 沿数据流核对单位、归一化、采样权重、网格分辨率、初始条件、容差、步长、正逆映射、浮点精度、随机种子、误差棒定义、拟合窗口及失败样本。做网格收敛或参数对比时保持其他变量可比；粗细网格四舍五入后相同不等于满足逐项相对容差。区分收敛残差与真实误差、有限时间指数与渐近行为、独立实现与重复抽样，排查多重比较与选择偏差。
 
-将下面的 JSON 存为 `checks.json`，把 `<skill-dir>` 替换为 `paper-verifier` 的 `SKILL.md` 所在目录，运行 `python -I "<skill-dir>/scripts/compare_values.py" checks.json`。
+将下面的 JSON 存为 `checks.json`，把 `<skill-dir>` 替换为 `paper-verifier` 的 `SKILL.md` 所在目录，运行 `python -I "<skill-dir>/scripts/compare_values.py" [--summary] [--require-complete] checks.json`。批量覆盖规范见 [batch.md](batch.md)，原页转写与严格区间界核验（`check_bounds.py`）见 [source-check.md](source-check.md)。
 
 脚本将十进制字面值转为精确有理数比较。数值字符串中的下划线只能出现在两个数字之间。`*_approx` 字段最多显示 12 位有效数字，不参与判定。文本中已四舍五入的展示数不代表原始浮点值。
 

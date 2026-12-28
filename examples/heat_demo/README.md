@@ -20,16 +20,21 @@ python -I skills/paper-figure/scripts/check_delivery.py \
   examples/heat_demo/fig_amplification.svg \
   --width-mm 134.96 --height-mm 56.0 --strict
 
-# 4. Audit the literature evidence matrix (stdlib only)
+# 4. Audit the literature evidence matrix with independent reading inventory (stdlib only)
 python -I skills/paper-literature/scripts/audit_matrix.py \
   examples/heat_demo/literature_matrix.csv \
-  --claims C1 C2
+  --claims C1 C2 \
+  --inventory examples/heat_demo/reading_inventory.csv
 
-# 5. Run exact decimal scalar verification (stdlib only)
+# 5. Run exact decimal scalar verification with summary coverage check (stdlib only)
 python -I skills/paper-verifier/scripts/compare_values.py \
-  examples/heat_demo/numeric_checks.json
+  --summary --require-complete examples/heat_demo/numeric_checks.json
 
-# 6. Regenerate the JFM SVG and run ps.lint (optional; requires matplotlib and numpy)
+# 6. Run conservative decimal interval-bound checks (stdlib only)
+python -I skills/paper-verifier/scripts/check_bounds.py \
+  examples/heat_demo/bounds_checks.json
+
+# 7. Regenerate the JFM SVG and run ps.lint (optional; requires matplotlib and numpy)
 python examples/heat_demo/plot_amplification.py
 ```
 
@@ -38,8 +43,8 @@ python examples/heat_demo/plot_amplification.py
 - `LEDGER_PUBLIC.md` and `checks.csv`: a minimal multi-claim ledger covering stability (`C1`), the Nyquist counterexample on even periodic grids (`C2`), numerical runs (`C3`), and the sharp threshold implication (`I1`).
 - `main_before.tex` and `supp.tex`: a short draft with five deliberate issues for `prose_diag.py` to flag—mixed voice in the Introduction, a dangling participle, `$r$` reused across main text and appendix, a hard-coded `Figure 1`, and a supplement reference to `figure 2 of the main paper` when only one figure exists.
 - `plot_amplification.py` and `fig_amplification.svg`: a reproducible JFM-width figure (`134.96 x 56.0 mm`) with fixed `svg.hashsalt` that passes `ps.lint` and `check_delivery.py --strict`.
-- `literature_matrix.csv` links two claims to the simulated source below. Resolve `source` relative to the CSV and match `locator` to a section heading.
-- `numeric_checks.json` compares two slightly perturbed Nyquist factors with their exact reference values.
+- `literature_matrix.csv` and `reading_inventory.csv` link two claims to the simulated source below and demonstrate `--inventory` per-version verification. Resolve `source` relative to the CSV and match `locator` to a section heading.
+- `numeric_checks.json` compares two slightly perturbed Nyquist factors with their exact reference values; `bounds_checks.json` demonstrates conservative decimal rounding-interval checks (`check_bounds.py`) for both the odd-grid stable counterexample ($N=3, r=0.6$) and the even-grid Nyquist blow-up ($r=0.52$).
 - `CHECK_REPORT_sample.md`: an example `paper-editor` fidelity report written against `main_before.tex` and `LEDGER_PUBLIC.md`.
 
 ## Simulated source for the literature matrix

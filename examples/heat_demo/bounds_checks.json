@@ -1,0 +1,17 @@
+{
+  "expected_ids": ["odd_grid_stable", "nyquist_blowup"],
+  "checks": [
+    {
+      "id": "odd_grid_stable",
+      "left": {"at": "odd-grid N=3, r=0.6 modal factor |1 - 4*0.6*sin^2(pi/3)|", "value": "0.8", "nearest_step": "0.1"},
+      "op": "<",
+      "right": {"at": "L2 stability unit bound", "value": "1"}
+    },
+    {
+      "id": "nyquist_blowup",
+      "left": {"at": "even-grid r=0.52 Nyquist factor |1 - 4*0.52|", "value": "1.08"},
+      "op": ">",
+      "right": {"at": "L2 stability unit bound", "value": "1"}
+    }
+  ]
+}

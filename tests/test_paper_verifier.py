@@ -4,7 +4,9 @@ from decimal import Decimal
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +17,14 @@ SPEC = importlib.util.spec_from_file_location(
 compare_values = importlib.util.module_from_spec(SPEC)
 sys.modules['compare_values'] = compare_values
 SPEC.loader.exec_module(compare_values)
+
+BOUNDS_SPEC = importlib.util.spec_from_file_location(
+    'check_bounds',
+    REPO_ROOT / 'skills/paper-verifier/scripts/check_bounds.py',
+)
+check_bounds = importlib.util.module_from_spec(BOUNDS_SPEC)
+sys.modules['check_bounds'] = check_bounds
+BOUNDS_SPEC.loader.exec_module(check_bounds)
 
 
 class CompareValuesTests(unittest.TestCase):
@@ -107,6 +117,94 @@ class CompareValuesTests(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             compare_values.compare(missing)
         self.assertIn('missing required fields', str(ctx.exception))
+
+    def test_summary_and_require_complete_cli(self):
+        demo = REPO_ROOT / 'examples/heat_demo/numeric_checks.json'
+        proc = subprocess.run(
+            [sys.executable, '-I', '-S', compare_values.__file__, '--summary', '--require-complete', str(demo)],
+            capture_output=True, encoding='utf-8',
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        report = json.loads(proc.stdout)
+        self.assertEqual(report['coverage'], 'COMPLETE')
+        self.assertEqual(report['checked'], 2)
+        self.assertEqual(report['failed'], 0)
+
+        with tempfile.TemporaryDirectory() as td:
+            no_ids = Path(td) / 'no_ids.json'
+            no_ids.write_text(
+                json.dumps({'checks': [{'id': 'x', 'reference': '1', 'actual': '1', 'atol': '0.1', 'op': '<='}]}),
+                encoding='utf-8',
+            )
+            proc2 = subprocess.run(
+                [sys.executable, '-I', '-S', compare_values.__file__, '--summary', '--require-complete', str(no_ids)],
+                capture_output=True, encoding='utf-8',
+            )
+            self.assertEqual(proc2.returncode, 2)
+            self.assertEqual(json.loads(proc2.stdout)['coverage'], 'UNKNOWN')
+
+
+class CheckBoundsTests(unittest.TestCase):
+    def test_bundled_heat_demo_bounds_pass(self):
+        p = REPO_ROOT / 'examples/heat_demo/bounds_checks.json'
+        proc = subprocess.run(
+            [sys.executable, '-I', '-S', check_bounds.__file__, str(p)],
+            capture_output=True, encoding='utf-8',
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        report = json.loads(proc.stdout)
+        self.assertEqual(report['coverage'], 'COMPLETE')
+        self.assertTrue(all(r['status'] == 'PASS' for r in report['results']))
+
+    def test_rounding_interval_inconclusive_and_fail_exit_codes(self):
+        inconclusive_doc = {
+            'expected_ids': ['edge'],
+            'checks': [{
+                'id': 'edge',
+                'left': {'at': 'table 1', 'value': '2.5', 'nearest_step': '0.1'},
+                'op': '<',
+                'right': {'at': 'threshold', 'value': '2.55'},
+            }],
+        }
+        out, code = check_bounds.evaluate(inconclusive_doc)
+        self.assertEqual(code, 3)
+        self.assertEqual(out['results'][0]['status'], 'INCONCLUSIVE')
+
+        fail_doc = {
+            'expected_ids': ['bad'],
+            'checks': [{
+                'id': 'bad',
+                'left': {'at': 'interval A', 'lo': '1.2', 'hi': '1.4'},
+                'op': '<',
+                'right': {'at': 'bound B', 'value': '1.1'},
+            }],
+        }
+        out2, code2 = check_bounds.evaluate(fail_doc)
+        self.assertEqual(code2, 1)
+        self.assertEqual(out2['results'][0]['status'], 'FAIL')
+
+    def test_off_grid_rounding_and_reversed_interval_rejected(self):
+        off_grid = {
+            'checks': [{
+                'id': 'g',
+                'left': {'at': 't', 'value': '2.53', 'nearest_step': '0.1'},
+                'op': '<',
+                'right': {'at': 'b', 'value': '3'},
+            }],
+        }
+        with self.assertRaises(ValueError):
+            check_bounds.evaluate(off_grid)
+
+        reversed_iv = {
+            'checks': [{
+                'id': 'r',
+                'left': {'at': 't', 'lo': '2', 'hi': '1'},
+                'op': '<=',
+                'right': {'at': 'b', 'value': '3'},
+            }],
+        }
+        with self.assertRaises(ValueError):
+            check_bounds.evaluate(reversed_iv)
 
 
 if __name__ == '__main__':

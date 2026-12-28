@@ -85,19 +85,21 @@ LaTeX 稿件可先跑 prose_diag.py 辅助检查；编译和字体环境问题�
 # 1. 校验对外账本与 checks.csv 关口状态（支持 --json）
 python -I skills/science-ledger/scripts/ledger_check.py LEDGER_PUBLIC.md --checks checks.csv
 
-# 2. 检查 LaTeX 源码与补充材料引用（支持 --json）
+# 2. 检查 LaTeX 源码与补充材料引用（支持 --json 与 --check-sources / --require-main）
 python -I skills/paper-editor/scripts/prose_diag.py MAIN.tex --supp SUPP.tex
+python -I skills/paper-editor/scripts/prose_diag.py MAIN.tex --check-sources --supp SUPP.tex
 
-# 3. 查询目标期刊默认栏宽与字体，并检查导出的 PDF / SVG / PNG 交付物
+# 3. 查询目标期刊默认栏宽与字体，并检查导出的 PDF / SVG / PNG 交付物（含逐资源 font_embedding）
 python -I skills/paper-figure/scripts/journal_style.py "JFM"
 python -I skills/paper-figure/scripts/check_delivery.py fig1.pdf fig1.svg fig1.png \
   --width-mm 134.96 --dpi 600 --min-pt 7.5
 
-# 4. 校验文献查新证据矩阵 CSV
-python -I skills/paper-literature/scripts/audit_matrix.py matrix.csv --claims C1 C2
+# 4. 校验文献查新证据矩阵 CSV（可选 --inventory 独立阅读日志）
+python -I skills/paper-literature/scripts/audit_matrix.py matrix.csv --claims C1 C2 --inventory readings.csv
 
-# 5. 精确十进制标量容差核对
-python -I skills/paper-verifier/scripts/compare_values.py checks.json
+# 5. 精确十进制标量容差核对与保守区间严格界核验
+python -I skills/paper-verifier/scripts/compare_values.py --summary --require-complete checks.json
+python -I skills/paper-verifier/scripts/check_bounds.py bounds.json
 ```
 
 说明：
@@ -120,12 +122,13 @@ python -I skills/paper-verifier/scripts/compare_values.py checks.json
 | `paper-editor` | 当前稿、同版 `LEDGER_PUBLIC.md`、I7 单独摘录、可选交接摘录 | 完整内部账本、完整作者笔记、原始检查日志 |
 | `paper-reviewer` | 审稿人可见的主文、图件、补充材料及公开入口 | `LEDGER_INTERNAL.md`、内部核验日志（严格盲审时） |
 
-## 使用时的两条经验
+## 使用时的三条经验
 
-关于不同模型对约束密度的差异与分层设计，见 [架构设计](ARCHITECTURE.md)。实际使用时把握两条即可：
+关于不同模型对约束密度的差异、写作减法与同模型盲评偏差，见 [架构设计](ARCHITECTURE.md) 与 [实验依据](EVALUATION.md)。实际使用时把握三条即可：
 
 1. **科学真值（Tier A）和去防御底线（Tier B）不妥协**，风格诊断（Tier C）和 `prose_diag.py` 数值只做参考；
-2. **小改小修不要跑全流程**——改一段话或一张图时，明确告诉模型只需返回修改后的文本或图件及简短说明，不必重写 `TALK_NOTE.md` 或覆盖率大表。
+2. **起草时先给主笔足够的上下文。** 用 `science-ledger` 整理公开账本，再让 `paper-author` 结合相邻小节成稿。若物理机制还不清楚，可选用两三个独立会话，各自写几句解释。核对数值与条件后，由主笔决定取舍。
+3. **小改小修不要跑全流程**——改一段话或一张图时，明确告诉模型只需返回修改后的文本或图件及简短说明，不必重写 `TALK_NOTE.md` 或覆盖率大表。
 
 ## 返工判定
 

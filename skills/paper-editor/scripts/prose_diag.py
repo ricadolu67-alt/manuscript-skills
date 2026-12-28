@@ -2,12 +2,18 @@
 
 Usage:
   python -I prose_diag.py MAIN.tex [--fallback DIR] [--supp SUPP.tex] [--json]
+  python -I prose_diag.py MAIN.tex --check-sources [--fallback DIR] [--supp SUPP.tex]
+                         [--require-main TEXT ...] [--require-supp TEXT ...]
 
 MAIN.tex is read recursively with its \\input/\\include files. Any missing
 \\input/\\include target is recorded and reported explicitly rather than silently
 ignored. With --fallback DIR, a file missing next to MAIN.tex is looked up in DIR.
 With --supp SUPP.tex, hard-coded references to the main paper's figures or tables
 are checked against MAIN.tex so stale numbering stands out.
+
+With --check-sources (or --require-main / --require-supp), runs a static source
+coverage check only, reporting loaded, missing, dynamic/ambiguous inputs and
+whitespace-normalized literal text matches as JSON (exits 1 if review is needed).
 
 All outputs are heuristic prompts for editorial judgement, not verdicts or
 scientific checks. Counts are per 1,000 words of running text; displayed and
@@ -96,6 +102,11 @@ NUMREF = re.compile(
 CAPTION_RE = re.compile(re.escape(BS) + r'caption(?:\[[^\]]*\])?\s*\{')
 
 
+def strip_tex_comments(text):
+    r"""Keep \\ and \% tokens intact. An unescaped % comments out the rest of the line."""
+    return re.sub(r'(\\[\\%])|%[^\n]*', r'\1', text)
+
+
 def read_tree(path, fallback=None, seen=None, missing=None):
     seen = seen if seen is not None else set()
     missing = missing if missing is not None else []
@@ -112,7 +123,7 @@ def read_tree(path, fallback=None, seen=None, missing=None):
         return ''
     seen.add(resolved)
     text = target.read_text(encoding='utf-8', errors='replace')
-    text = re.sub(r'(?<!\\)%.*', '', text)
+    text = strip_tex_comments(text)
 
     def sub(m):
         name = m.group(2).strip()
@@ -121,6 +132,77 @@ def read_tree(path, fallback=None, seen=None, missing=None):
         return read_tree(target.parent / name, fallback, seen, missing)
 
     return re.sub(re.escape(BS) + r'(input|include)\{([^}]*)\}', sub, text)
+
+
+def trace_source(source, fallback=None, expected=()):
+    """Report statically visible TeX inputs and literal phrases. Never run TeX."""
+    start = pathlib.Path(source).resolve()
+    roots = [start.parent]
+    if fallback:
+        roots.append(pathlib.Path(fallback).resolve())
+    loaded, missing, uncertain, hits = [], [], [], []
+    active = set()
+    visited = set()
+    static = re.compile(r'\\(?:input|include)(?![A-Za-z@])\s*(?:\{([^{}]*)\}|([^\s{}%]+))?')
+
+    def walk(path):
+        if path in active:
+            uncertain.append('cycle: ' + str(path))
+            return ''
+        if path in visited:
+            uncertain.append('repeated input: ' + str(path))
+            return ''
+        visited.add(path)
+        if not path.is_file():
+            missing.append(str(path))
+            return ''
+        active.add(path)
+        loaded.append(str(path))
+        body = path.read_text(encoding='utf-8-sig')
+        body = strip_tex_comments(body)
+
+        def sub(match):
+            name = (match[1] or match[2] or '').strip()
+            if not name or any(c in name for c in '\\#$~{}:') or pathlib.Path(name).is_absolute():
+                uncertain.append('dynamic or absolute input in ' + str(path) + ': ' + name)
+                return ' '
+            rel = pathlib.Path(name)
+            if not rel.suffix:
+                rel = rel.with_suffix('.tex')
+            if rel.suffix.lower() != '.tex':
+                uncertain.append('non-TeX input in ' + str(path) + ': ' + name)
+                return ' '
+            choices = []
+            for folder in (roots[0], path.parent, *roots[1:]):
+                child = (folder / rel).resolve()
+                if any(child.is_relative_to(d) for d in roots) and child.is_file() and child not in choices:
+                    choices.append(child)
+            if not choices:
+                missing.append(str(path) + ' -> ' + name)
+                return ' '
+            if len(choices) > 1:
+                uncertain.append('ambiguous input: ' + str(choices))
+                return ' '
+            return '\n' + walk(choices[0]) + '\n'
+
+        body = static.sub(sub, body)
+        active.remove(path)
+        return body
+
+    raw = walk(start)
+    text = ' '.join(raw.split())
+    for phrase in expected:
+        literal = ' '.join(phrase.split())
+        if not literal:
+            raise ValueError('empty expected text')
+        hits.append({'text': phrase, 'count': text.count(literal)})
+    return {
+        'files': loaded,
+        'missing': missing,
+        'unresolved': uncertain,
+        'matches': hits,
+        'needs_review': bool(missing or uncertain or any(h['count'] == 0 for h in hits)),
+    }
 
 
 def braced(text, idx):
@@ -479,7 +561,22 @@ def main():
     ap.add_argument('--fallback', help='Fallback directory for missing \\input files')
     ap.add_argument('--supp', help='Optional supplement LaTeX file')
     ap.add_argument('--json', action='store_true', help='Print structured JSON report')
+    ap.add_argument('--check-sources', action='store_true', help='Static source coverage only, JSON')
+    ap.add_argument('--require-main', action='append', default=[], help='Literal text expected in main source')
+    ap.add_argument('--require-supp', action='append', default=[], help='Literal text expected in supplementary source')
     args = ap.parse_args()
+
+    if args.require_supp and not args.supp:
+        ap.error('--require-supp needs --supp')
+    if args.check_sources or args.require_main or args.require_supp:
+        try:
+            report = {'main': trace_source(args.main, args.fallback, args.require_main)}
+            if args.supp:
+                report['supplement'] = trace_source(args.supp, None, args.require_supp)
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return int(any(s['needs_review'] for s in report.values()))
 
     rep = analyze(args.main, fallback=args.fallback, supp_path=args.supp)
     if args.json:

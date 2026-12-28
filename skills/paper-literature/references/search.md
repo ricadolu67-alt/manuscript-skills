@@ -14,6 +14,12 @@
 - 反例比对先查原文究竟是定理、猜想、经验观察还是转述，逐项核对原假设与原结论的否定，排查是否悄悄替换了正则性、边界条件、测度类型、参数域或算法成功条件。抽象模型/目标对象已知，与首次在更受限物理或工程类中实现该对象，可以同时成立。
 - 对每条冲突给出可回查短依据和保留贡献，区分 `COVERS`（覆盖）、`PARTIAL`（部分重叠）、`INCOMPARABLE`（条件不可比）、`CONTRADICTS`（直接反驳）与 `UNRESOLVED`（未决）。引文支持范围与创新性分开判定。
 
+## 阅读清单与版本核对（`--inventory`）
+
+批量任务可额外传入 `--inventory readings.csv`。清单按实际阅读记录独立生成，不能从待验矩阵反向复制；首行为 `source_id,version,source,level,use`，前四项与矩阵定义相同，`use` 按当次问题标为 `CURRENT`（适用）、`SUPERSEDED`（已被取代）或 `UNVERIFIED`（版本关系待查）。
+
+同一工作多个入口沿用同一 `source_id`，保留各自版本、入口与证据层级；矩阵与阅读清单按 `(source_id, version, source)` 精确匹配。`FULL` 允许只引用 `SECTION`，其他层级不一致时须先核实；版本待核或被取代的记录单列复查，不能充当已确定的直接证据。
+
 ## 可选 CSV 证据矩阵检查
 
 每行对应一条“主张 × 来源版本”，UTF-8 编码，使用标准 CSV 引号，表头固定为：
@@ -28,9 +34,9 @@ claim_id,source_id,version,source,level,locator,assumptions,conclusion,relation,
 将 `<skill-dir>` 替换为 `paper-literature` 的 `SKILL.md` 所在目录，再运行以下命令。
 
 ```bash
-python -I "<skill-dir>/scripts/audit_matrix.py" matrix.csv --claims C1 C2
+python -I "<skill-dir>/scripts/audit_matrix.py" matrix.csv --claims C1 C2 [--inventory readings.csv]
 ```
 
 多次传入 `--claims` 时，脚本合并各组目标。空白 ID 或组内、组间重复的 ID 都会报错。
 
-退出码 `0` 表示结构通过、无未决行，且所有目标主张都有 `FULL` 或 `SECTION` 记录。`1` 表示仍有 `UNRESOLVED` 或缺少直接证据。`2` 表示目标 ID、表格格式或证据级别有误。脚本不读取论文原文，也不验证外部链接或科学新颖性。
+退出码 `0` 表示结构通过、无未决行、无版本复查告警，且所有目标主张都有 `FULL` 或 `SECTION` 记录。`1` 表示仍有 `UNRESOLVED`、版本复查项或缺少直接证据。`2` 表示目标 ID、表格格式、清单或证据级别有误。脚本不读取论文原文，也不验证外部链接或科学新颖性。

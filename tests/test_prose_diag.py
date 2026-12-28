@@ -1,7 +1,10 @@
 """Unit tests for skills/paper-editor/scripts/prose_diag.py."""
 
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -115,6 +118,77 @@ This extends figure 2 of the main paper.
         self.assertTrue(rep['dangling_participles'])
         self.assertTrue(rep['hardcoded_refs'])
         self.assertTrue(any(sr['out_of_range'] for sr in rep['supplement_refs']))
+
+    def test_percent_after_backslash_runs(self):
+        for n in range(7):
+            with self.subTest(backslashes=n):
+                prefix = 'rate' + '\\' * n
+                source = prefix + '% retained % hidden\nNext line.\n'
+                expected = prefix + ('% retained ' if n % 2 else '') + '\nNext line.\n'
+                main = self.write('main.tex', source)
+                self.assertEqual(prose_diag.read_tree(main), expected)
+                report = prose_diag.trace_source(main, expected=['retained', 'hidden', 'Next line.'])
+                self.assertEqual([m['count'] for m in report['matches']], [n % 2, 0, 1])
+
+    def test_comment_after_line_break_cannot_load_a_file(self):
+        self.write('hidden.tex', 'Only in a commented input.')
+        self.write('section.tex', r'Row\\% \input{hidden} \include{missing}' + '\n' + r'Gain: 5\%.')
+        main = self.write('main.tex', r'\input{section}')
+        missing = []
+        self.assertEqual(prose_diag.read_tree(main, missing=missing), 'Row\\\\\nGain: 5\\%.')
+        self.assertEqual(missing, [])
+        report = prose_diag.trace_source(main, expected=[r'Gain: 5\%.'])
+        self.assertFalse(report['needs_review'])
+        self.assertEqual([Path(f).name for f in report['files']], ['main.tex', 'section.tex'])
+
+    def test_cli_ignores_commented_claims_in_both_documents(self):
+        main = self.write('main.tex', r'First row\\% removed condition')
+        supp = self.write('supp.tex', r'50\% observed\\% removed estimate')
+        for skill in ('paper-author', 'paper-editor'):
+            with self.subTest(skill=skill):
+                script = REPO_ROOT / 'skills' / skill / 'scripts/prose_diag.py'
+                result = subprocess.run(
+                    [sys.executable, '-I', '-S', str(script), str(main), '--check-sources',
+                     '--supp', str(supp), '--require-main', 'removed condition',
+                     '--require-supp', 'removed estimate', '--require-supp', r'50\% observed'],
+                    capture_output=True, encoding='utf-8',
+                )
+                self.assertEqual(result.returncode, 1, msg=result.stderr)
+                report = json.loads(result.stdout)
+                for part, counts in [('main', [0]), ('supplement', [0, 1])]:
+                    self.assertTrue(report[part]['needs_review'])
+                    self.assertEqual([m['count'] for m in report[part]['matches']], counts)
+
+    def test_check_sources_and_require_literal_flags(self):
+        self.write('sec.tex', 'This section establishes exact decay for $r \\le 1/2$.\n')
+        main = self.write('main.tex', '\\documentclass{article}\n\\begin{document}\n\\input{sec}\n\\end{document}\n')
+        supp = self.write('supp.tex', 'Supplementary verification table.\n')
+
+        proc = subprocess.run(
+            [
+                sys.executable, '-I', '-S', prose_diag.__file__, str(main),
+                '--check-sources', '--supp', str(supp),
+                '--require-main', 'exact decay for $r \\le 1/2$',
+                '--require-supp', 'Supplementary verification',
+            ],
+            capture_output=True, encoding='utf-8',
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        data = json.loads(proc.stdout)
+        self.assertFalse(data['main']['needs_review'])
+        self.assertEqual(len(data['main']['files']), 2)
+        self.assertEqual(data['main']['matches'][0]['count'], 1)
+        self.assertFalse(data['supplement']['needs_review'])
+
+        proc_miss = subprocess.run(
+            [
+                sys.executable, '-I', '-S', prose_diag.__file__, str(main),
+                '--require-main', 'nonexistent phrase',
+            ],
+            capture_output=True, encoding='utf-8',
+        )
+        self.assertEqual(proc_miss.returncode, 1)
+        self.assertTrue(json.loads(proc_miss.stdout)['main']['needs_review'])
 
 
 if __name__ == '__main__':
